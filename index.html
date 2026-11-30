@@ -2929,10 +2929,10 @@ a{color:var(--gold-dk);text-decoration:none}
 }
 
 @keyframes driveAcrossMobile {
-    0%   { transform: translateX(0) translateY(0); }
-    25%  { transform: translateX(calc(25vw + 40px)) translateY(-3px); }
-    50%  { transform: translateX(calc(50vw + 80px)) translateY(0); }
-    75%  { transform: translateX(calc(75vw + 120px)) translateY(-3px); }
+    0%   { transform: translateX(75px) translateY(0); }
+    25%  { transform: translateX(calc(25vw + 75px)) translateY(-3px); }
+    50%  { transform: translateX(calc(50vw + 100px)) translateY(0); }
+    75%  { transform: translateX(calc(75vw + 130px)) translateY(-3px); }
     100% { transform: translateX(calc(100vw + 160px)) translateY(0); }
 }
 
@@ -3657,6 +3657,13 @@ a{color:var(--gold-dk);text-decoration:none}
         margin-bottom: 30px !important;
         letter-spacing: 0.18em !important;
     }
+    .journey-dot-2 {
+        display: none;
+    }
+    .journey-destiny {
+        display: block;
+        margin-top: 4px;
+    }
     .journey-item {
         display: flex !important;
         flex-direction: column !important;
@@ -3859,6 +3866,7 @@ a{color:var(--gold-dk);text-decoration:none}
 </div>
 <canvas id="curtainCanvas" class="curtain-canvas" aria-hidden="true"></canvas>
 <canvas id="glitterCanvas" class="glitter-canvas" aria-hidden="true"></canvas>
+<video id="scooterVideo" src="assets/scooter-video.mp4" autoplay loop muted playsinline style="position:fixed;width:2px;height:2px;opacity:0.001;pointer-events:none;left:0;bottom:0;z-index:-1;" preload="auto"></video>
 
 <!-- ================================================================
      FLOATING PETALS (main content)
@@ -4027,7 +4035,7 @@ a{color:var(--gold-dk);text-decoration:none}
             </div>
 
             <!-- Subtitle -->
-            <p class="rv rv-d1 journey-subtitle">SAME SOULS &nbsp;&middot;&nbsp; DIFFERENT PATHS &nbsp;&middot;&nbsp; ONE DESTINY</p>
+            <p class="rv rv-d1 journey-subtitle">SAME SOULS &nbsp;&middot;&nbsp; DIFFERENT PATHS<span class="journey-dot-2"> &nbsp;&middot;&nbsp; </span><span class="journey-destiny">ONE DESTINY</span></p>
             
             <!-- Zig-Zag Timeline Container -->
             <div class="journey-timeline">
@@ -4866,7 +4874,6 @@ a{color:var(--gold-dk);text-decoration:none}
 
         <div class="landscape-ground"></div>
     </div>
-    <video id="scooterVideo" src="assets/scooter-video.mp4" autoplay loop muted playsinline style="display:none;" preload="auto"></video>
     <canvas id="scooterCanvas" class="scooter-animation"></canvas>
 
     </footer>
@@ -5392,6 +5399,11 @@ function openEnvelope(){
     if (window._audio) {
         window._audio.currentTime = 0;
     }
+    // Synchronously warm up scooter video on user gesture so mobile decodes it immediately
+    const _svWarm = document.getElementById('scooterVideo');
+    if (_svWarm && _svWarm.paused) {
+        _svWarm.play().catch(()=>{});
+    }
 
     // Add state to history so back button works
     history.pushState({ opened: true }, '', '#invite');
@@ -5416,6 +5428,8 @@ function openEnvelope(){
         initScrollReveal();
         musicBtn.classList.add('show');
         if(!playing) musicBtn.click();
+        const sv=document.getElementById('scooterVideo');
+        if(sv && sv.paused) sv.play().catch(()=>{});
     },1100));
 
     // Finish hiding envelope container once beige cloth finishes opening wide
@@ -6027,7 +6041,7 @@ if (journeyLine && traveler) {
     const queue = new Int32Array(totalPixels);
 
     function render() {
-        if (!video.paused && !video.ended && video.readyState >= 2) {
+        if (canvas.classList.contains('is-driving') && !video.paused && !video.ended && video.readyState >= 2) {
             ctx.drawImage(video, 0, 0, W, H);
             const frame = ctx.getImageData(0, 0, W, H);
             const data = frame.data;
@@ -6116,27 +6130,36 @@ if (journeyLine && traveler) {
    ================================================================ */
 (function initScooterScrollObserver() {
     const footer = document.querySelector('.footer');
+    const closing = document.querySelector('.closing');
     const scooter = document.querySelector('.scooter-animation');
     const video = document.getElementById('scooterVideo');
-    if (!footer || !scooter) return;
+    const targetEl = closing || footer;
+    if (!targetEl || !scooter) return;
 
     if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
-                    scooter.classList.add('is-driving');
                     if (video && video.paused) {
                         video.play().catch(function() {});
+                    }
+                    if (!video || video.readyState >= 2) {
+                        scooter.classList.add('is-driving');
+                    } else {
+                        video.addEventListener('canplay', function onReady() {
+                            video.removeEventListener('canplay', onReady);
+                            scooter.classList.add('is-driving');
+                        }, { once: true });
                     }
                 } else {
                     scooter.classList.remove('is-driving');
                 }
             });
         }, {
-            threshold: 0.05,
-            rootMargin: '0px 0px 50px 0px'
+            threshold: 0,
+            rootMargin: '0px 0px 250px 0px'
         });
-        observer.observe(footer);
+        observer.observe(targetEl);
     } else {
         scooter.classList.add('is-driving');
     }
