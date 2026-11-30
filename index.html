@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" class="envelope-active">
 <head>
     <script>
@@ -78,7 +78,7 @@ a{color:var(--gold-dk);text-decoration:none}
 
 @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
-    .petals-container,.envelope__petals{display:none!important}
+    .petals-container,.envelope__petals,.curtain-canvas,.glitter-canvas{display:none!important}
 }
 
 /* ================================================================
@@ -149,9 +149,12 @@ a{color:var(--gold-dk);text-decoration:none}
     position:fixed;inset:0;z-index:10000;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     background: linear-gradient(rgba(250, 246, 240, 0.65), rgba(250, 246, 240, 0.65)), url('assets/Gold Beige Illustrated Muslim Wedding Instagram Post.png') center / cover no-repeat !important;
-    transition:opacity .8s ease,visibility .8s ease;
+    transition:opacity .95s cubic-bezier(.4,0,.2,1),visibility .95s ease;
+    overflow:hidden;
     cursor:default;
 }
+.envelope.curtains-open{background:transparent!important;background-image:none!important}
+.envelope.curtains-open::before,.envelope.curtains-open::after{opacity:0!important}
 .envelope.hidden{opacity:0;visibility:hidden;pointer-events:none}
 
 /* Envelope paper texture */
@@ -288,20 +291,60 @@ a{color:var(--gold-dk);text-decoration:none}
 .drag-boy {
     right: 0;
     z-index: 1;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease;
 }
 .drag-girl {
     left: 0;
     z-index: 2;
-    transition: left 0.1s ease-out;
+    will-change: left;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease;
+}
+.drag-girl.is-resetting {
+    transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease;
+}
+.drag-track-fill.is-resetting {
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drag-boy.met, .drag-girl.met {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 10px rgba(196, 162, 101, 0.75));
+}
+.drag-reunion {
+    position: absolute;
+    right: 22px;
+    top: -18px;
+    z-index: 6;
+    font-size: 20px;
+    opacity: 0;
+    transform: scale(0) translateY(8px);
+    pointer-events: none;
+}
+.drag-reunion.active {
+    animation: reunionPop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes reunionPop {
+    0% { opacity: 0; transform: scale(0) translateY(10px); }
+    40% { opacity: 1; transform: scale(1.35) translateY(-6px); }
+    70% { opacity: 1; transform: scale(1) translateY(-10px); }
+    100% { opacity: 0; transform: scale(1.2) translateY(-20px); }
+}
+.drag-track-wrapper {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 .drag-input {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: -46px;
+    bottom: -20px;
+    left: -18px;
+    right: -18px;
+    width: auto;
+    height: auto;
     opacity: 0;
     cursor: grab;
     z-index: 10;
+    touch-action: none;
 }
 .drag-input:active {
     cursor: grabbing;
@@ -324,30 +367,91 @@ a{color:var(--gold-dk);text-decoration:none}
 
 /* Envelope opening animation */
 .envelope.opening .envelope__card{
-    animation:cardOpen 1.2s var(--eo) forwards;
+    animation:cardOpen .75s cubic-bezier(.4,0,.2,1) forwards;
 }
 @keyframes cardOpen{
-    0%{transform:scale(1);opacity:1}
-    40%{transform:scale(1.04);opacity:1}
-    100%{transform:scale(1.15) translateY(-20px);opacity:0}
+    0%{transform:scale(1);opacity:1;box-shadow:0 8px 40px var(--sh-m)}
+    35%{transform:scale(1.03);opacity:1;box-shadow:0 0 50px rgba(196,162,101,.55)}
+    100%{transform:scale(.95) translateY(-14px);opacity:0}
 }
 
 .envelope.opening .envelope__lotus,
 .envelope.opening .envelope__corner{
-    animation:fadeAway .8s ease forwards;
+    animation:fadeAway .65s ease forwards;
 }
 @keyframes fadeAway{to{opacity:0;transform:scale(.9)}}
 
-/* Petals burst on open */
-.envelope__petals{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
-.burst-petal{
+/* Full-screen realistic velvet curtain & glitter canvases */
+.curtain-canvas{
+    position:fixed;inset:0;width:100%;height:100%;
+    z-index:10001;pointer-events:none;
+    opacity:0;transition:opacity .35s ease;
+}
+.curtain-canvas.active{
+    opacity:1;
+}
+.glitter-canvas{
+    position:fixed;inset:0;width:100%;height:100%;
+    z-index:10002;pointer-events:none;
+    opacity:0;transition:opacity .4s ease;
+}
+.glitter-canvas.active{
+    opacity:1;
+}
+
+/* Golden mandala & radial light bloom bridging card to hero */
+.envelope__bloom{
+    position:absolute;inset:0;z-index:6;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;
+}
+.envelope.opening .envelope__bloom{
+    opacity:0;
+}
+.envelope__glow{
+    position:absolute;
+    width:clamp(220px,45vw,380px);height:clamp(220px,45vw,380px);
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(243,229,171,.85) 0%,rgba(196,162,101,.35) 42%,transparent 72%);
+    opacity:0;transform:scale(.15);
+}
+.envelope.opening .envelope__glow{
+    animation:bloomGlow 1.15s .1s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes bloomGlow{
+    0%{opacity:0;transform:scale(.15)}
+    35%{opacity:.95;transform:scale(1.1)}
+    100%{opacity:0;transform:scale(2.5)}
+}
+.envelope__mandala{
+    width:clamp(180px,42vw,320px);height:clamp(180px,42vw,320px);
+    opacity:0;transform:scale(.35) rotate(0deg);
+    filter:drop-shadow(0 0 18px rgba(196,162,101,.5));
+}
+.envelope.opening .envelope__mandala{
+    animation:bloomMandala 1.15s .12s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes bloomMandala{
+    0%{opacity:0;transform:scale(.35) rotate(0deg)}
+    38%{opacity:.9;transform:scale(1.05) rotate(28deg)}
+    100%{opacity:0;transform:scale(1.5) rotate(68deg)}
+}
+
+/* Petals & golden sparkles burst on open */
+.envelope__petals{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+.burst-petal, .burst-sparkle{
     position:absolute;left:50%;top:50%;opacity:0;
     animation:none;
 }
 @keyframes burstPetal{
     0%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(0)}
-    20%{opacity:.7}
-    100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(1) rotate(var(--br))}
+    20%{opacity:.85}
+    100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(1.15) rotate(var(--br))}
+}
+@keyframes burstSparkle{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(0)}
+    25%{opacity:1;transform:translate(calc(var(--bx) * .35),calc(var(--by) * .35)) scale(1.2) rotate(45deg)}
+    100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(.2) rotate(135deg)}
 }
 
 /* ================================================================
@@ -377,11 +481,18 @@ a{color:var(--gold-dk);text-decoration:none}
    MAIN CONTENT â€” hidden until envelope opens
    ================================================================ */
 .main-content{
-    opacity:0;transform:translateY(20px);
-    transition:opacity 1s ease .3s,transform 1s ease .3s;
+    opacity:0;transform:scale(.97) translateY(14px);
+    transition:opacity 1s cubic-bezier(.22,1,.36,1),transform 1s cubic-bezier(.22,1,.36,1);
 }
 .main-content.content-hidden{display:none!important}
-.main-content.revealed{opacity:1;transform:translateY(0)}
+.main-content.revealed{opacity:1;transform:scale(1) translateY(0)}
+.main-content.already-open,
+.main-content.already-open .hero .rv,
+.main-content.already-open .hero .rv-scale,
+.main-content.already-open .hero .rv-right{
+    opacity:1!important;transform:none!important;filter:none!important;
+    transition:none!important;transition-delay:0s!important;
+}
 
 /* ================================================================
    GUEST WELCOME (personalized greeting from URL)
@@ -3714,6 +3825,8 @@ a{color:var(--gold-dk);text-decoration:none}
                 <div class="drag-girl" id="dragGirl">
                     <img src="assets/Bride(1).png" alt="Bride">
                 </div>
+
+                <div class="drag-reunion" id="dragReunion" aria-hidden="true">💕</div>
                 
                 <input type="range" min="0" max="85" value="0" class="drag-input" id="dragInput" aria-label="Drag to open invitation">
             </div>
@@ -3721,9 +3834,31 @@ a{color:var(--gold-dk);text-decoration:none}
         
     </div>
 
-    <!-- Petal burst container -->
+    <!-- Golden light bloom for opening transition -->
+    <div class="envelope__bloom" aria-hidden="true">
+        <div class="envelope__glow"></div>
+        <svg class="envelope__mandala" viewBox="0 0 200 200" fill="none">
+            <g stroke="#C4A265" stroke-width="1.2" opacity="0.9">
+                <circle cx="100" cy="100" r="88" stroke-dasharray="4 4"/>
+                <circle cx="100" cy="100" r="70"/>
+                <circle cx="100" cy="100" r="44"/>
+                <path d="M100 12 C108 42,122 56,100 84 C78 56,92 42,100 12Z" fill="rgba(196,162,101,0.16)"/>
+                <path d="M100 188 C108 158,122 144,100 116 C78 144,92 158,100 188Z" fill="rgba(196,162,101,0.16)"/>
+                <path d="M12 100 C42 92,56 78,84 100 C56 122,42 108,12 100Z" fill="rgba(196,162,101,0.16)"/>
+                <path d="M188 100 C158 92,144 78,116 100 C144 122,158 108,188 100Z" fill="rgba(196,162,101,0.16)"/>
+                <path d="M38 38 C64 50,76 62,88 88 C62 76,50 64,38 38Z" fill="rgba(107,30,46,0.12)"/>
+                <path d="M162 38 C136 50,124 62,112 88 C138 76,150 64,162 38Z" fill="rgba(107,30,46,0.12)"/>
+                <path d="M38 162 C64 150,76 138,88 112 C62 124,50 136,38 162Z" fill="rgba(107,30,46,0.12)"/>
+                <path d="M162 162 C136 150,124 138,112 112 C138 124,150 136,162 162Z" fill="rgba(107,30,46,0.12)"/>
+            </g>
+        </svg>
+    </div>
+
+    <!-- Petal & sparkle burst container -->
     <div class="envelope__petals" id="burstPetals" aria-hidden="true"></div>
 </div>
+<canvas id="curtainCanvas" class="curtain-canvas" aria-hidden="true"></canvas>
+<canvas id="glitterCanvas" class="glitter-canvas" aria-hidden="true"></canvas>
 
 <!-- ================================================================
      FLOATING PETALS (main content)
@@ -4856,18 +4991,389 @@ const mainContent=document.getElementById('mainContent');
 const musicBtn=document.getElementById('musicBtn');
 const burstPetals=document.getElementById('burstPetals');
 
+const dragReunion=document.getElementById('dragReunion');
+const dragBoy=document.querySelector('.drag-boy');
+const curtainCanvas=document.getElementById('curtainCanvas');
+const glitterCanvas=document.getElementById('glitterCanvas');
+let _openTimers=[];
+let _glitterRaf=null;
+let _curtainRaf=null;
+
+function startVelvetCurtains(){
+    if(!curtainCanvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if(_curtainRaf) cancelAnimationFrame(_curtainRaf);
+    const ctx=curtainCanvas.getContext('2d');
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const w=window.innerWidth;
+    const h=window.innerHeight;
+    curtainCanvas.width=w*dpr;
+    curtainCanvas.height=h*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    curtainCanvas.classList.add('active');
+
+    // Pre-render a natural, soft-folded pure Beige linen/silk drape (continuous wave + fabric weave)
+    function buildBeigeDrapePanel(pw, ph, isLeft){
+        const off=document.createElement('canvas');
+        off.width=Math.max(1,Math.ceil(pw));
+        off.height=Math.max(1,Math.ceil(ph));
+        const octx=off.getContext('2d');
+        const imgData=octx.createImageData(off.width, off.height);
+        const data=imgData.data;
+
+        const wPx=off.width;
+        const hPx=off.height;
+        const phase=isLeft ? 0.4 : 2.1;
+
+        // Precompute continuous multi-frequency fold shading per column (zero hard stripe edges)
+        const colLight=new Float32Array(wPx);
+        for(let x=0;x<wPx;x++){
+            const nx=x/wPx;
+            const f1=Math.sin(nx*13.5 + phase)*0.52;
+            const f2=Math.sin(nx*24.0 + phase*1.7)*0.30;
+            const f3=Math.sin(nx*39.0 + 0.9)*0.18;
+            // Subtle inner-edge darkening/sheen
+            const edgeDist=isLeft ? (1-nx) : nx;
+            const seam=edgeDist<0.04 ? (0.04-edgeDist)*3.2 : 0;
+            colLight[x]=0.52 + (f1+f2+f3)*0.36 + seam;
+        }
+
+        // Pure warm Beige palette (no yellow-gold tint): #B5A99B (fold shadow) -> #EFE9E0 (highlight)
+        for(let y=0;y<hPx;y++){
+            const ny=y/hPx;
+            // Soft natural room light: slightly brighter in upper-mid, gentle ambient falloff at top & bottom
+            const vLight=1.0 - Math.pow(Math.abs(ny-0.42), 1.8)*0.22;
+            const rowWeave=(y%3===0) ? 1.5 : -0.5;
+            const rowOffset=y*wPx*4;
+
+            for(let x=0;x<wPx;x++){
+                const idx=rowOffset + x*4;
+                const colWeave=(x%3===0) ? 1.5 : -0.5;
+                const grain=(Math.random()-0.5)*5.5;
+                const t=Math.max(0, Math.min(1, colLight[x]*vLight));
+
+                // Interpolate smoothly from soft taupe-beige (182,170,155) to cream-beige (242,237,230)
+                const r=182 + t*60 + rowWeave + colWeave + grain;
+                const g=170 + t*67 + rowWeave + colWeave + grain*0.95;
+                const b=155 + t*75 + rowWeave + colWeave + grain*0.9;
+
+                data[idx]  =r<0?0:(r>255?255:r);
+                data[idx+1]=g<0?0:(g>255?255:g);
+                data[idx+2]=b<0?0:(b>255?255:b);
+                data[idx+3]=255;
+            }
+        }
+        octx.putImageData(imgData, 0, 0);
+        return off;
+    }
+
+    const panelW=Math.ceil(w*0.505);
+    const leftPanel=buildBeigeDrapePanel(panelW, h, true);
+    const rightPanel=buildBeigeDrapePanel(panelW, h, false);
+
+    const start=performance.now();
+    const fadeInEnd=240;
+    const holdEnd=1100;
+    const openEnd=2750;
+
+    function easeInOutCubic(t){
+        return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+    }
+
+    const slices=56;
+
+    function frame(now){
+        const elapsed=now-start;
+        ctx.clearRect(0,0,w,h);
+
+        const alpha=elapsed<fadeInEnd ? Math.min(1,elapsed/fadeInEnd) : 1;
+        const rawT=elapsed<holdEnd ? 0 : Math.min(1,(elapsed-holdEnd)/(openEnd-holdEnd));
+
+        ctx.save();
+        ctx.globalAlpha=alpha;
+
+        // Draw exact non-overlapping integer-aligned fabric slices (clean edges, no smudged shadow bands)
+        for(let s=0;s<slices;s++){
+            const y0=Math.round((s/slices)*h);
+            const y1=Math.round(((s+1)/slices)*h);
+            const sh=y1-y0;
+            if(sh<=0) continue;
+            const yNorm=(s+0.5)/slices;
+
+            const lag=Math.pow(yNorm, 1.55) * 0.09 * Math.sin(rawT*Math.PI);
+            const localT=easeInOutCubic(Math.max(0, Math.min(1, rawT - lag)));
+            const travel=localT * (w * 0.52);
+            const curW=panelW * (1 - localT * 0.12);
+
+            const leftX=(panelW - curW) - travel;
+            const rightX=(w - panelW) + travel;
+
+            ctx.drawImage(leftPanel,  0, y0, panelW, sh, leftX,  y0, curW, sh);
+            ctx.drawImage(rightPanel, 0, y0, panelW, sh, rightX, y0, curW, sh);
+        }
+
+        ctx.restore();
+
+        if(elapsed<openEnd){
+            _curtainRaf=requestAnimationFrame(frame);
+        }else{
+            ctx.clearRect(0,0,w,h);
+            curtainCanvas.classList.remove('active');
+            _curtainRaf=null;
+        }
+    }
+    _curtainRaf=requestAnimationFrame(frame);
+}
+
+let _dragGlitter=[];
+let _dragGlitterRaf=null;
+
+function emitDragGlitter(){
+    if(!glitterCanvas || !dragGirl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect=dragGirl.getBoundingClientRect();
+    const ox=rect.left + rect.width*0.5;
+    const oy=rect.top + rect.height*0.45;
+    const colors=['#FFFFFF','#FFF8E6','#F3E5AB','#D4B87A','#C4A265'];
+    for(let i=0;i<6;i++){
+        _dragGlitter.push({
+            x:ox + (Math.random()-0.5)*26,
+            y:oy + (Math.random()-0.5)*34,
+            vx:(Math.random()-0.5)*1.8,
+            vy:-0.6 - Math.random()*1.6,
+            size:0.9 + Math.random()*1.8,
+            color:colors[i%colors.length],
+            life:1,
+            decay:0.025 + Math.random()*0.02,
+            phase:Math.random()*Math.PI*2
+        });
+    }
+    if(!_dragGlitterRaf){
+        const ctx=glitterCanvas.getContext('2d');
+        const dpr=Math.min(window.devicePixelRatio||1,2);
+        const w=window.innerWidth, h=window.innerHeight;
+        glitterCanvas.width=w*dpr;
+        glitterCanvas.height=h*dpr;
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        glitterCanvas.classList.add('active');
+
+        function dragLoop(){
+            if(_glitterRaf){ _dragGlitterRaf=null; return; }
+            ctx.clearRect(0,0,w,h);
+            for(let i=_dragGlitter.length-1;i>=0;i--){
+                const p=_dragGlitter[i];
+                p.x+=p.vx;
+                p.y+=p.vy;
+                p.vy+=0.03;
+                p.life-=p.decay;
+                p.phase+=0.25;
+                if(p.life<=0){ _dragGlitter.splice(i,1); continue; }
+                const tw=0.4+0.6*Math.abs(Math.sin(p.phase));
+                ctx.globalAlpha=p.life*tw;
+                ctx.fillStyle=p.color;
+                ctx.beginPath();
+                ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+                ctx.fill();
+            }
+            ctx.globalAlpha=1;
+            if(_dragGlitter.length>0){
+                _dragGlitterRaf=requestAnimationFrame(dragLoop);
+            }else{
+                _dragGlitterRaf=null;
+                glitterCanvas.classList.remove('active');
+            }
+        }
+        _dragGlitterRaf=requestAnimationFrame(dragLoop);
+    }
+}
+
+function startFullScreenGlitter(){
+    if(!glitterCanvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if(_dragGlitterRaf){ cancelAnimationFrame(_dragGlitterRaf); _dragGlitterRaf=null; }
+    _dragGlitter=[];
+    if(_glitterRaf) cancelAnimationFrame(_glitterRaf);
+
+    const ctx=glitterCanvas.getContext('2d');
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const w=window.innerWidth;
+    const h=window.innerHeight;
+    glitterCanvas.width=w*dpr;
+    glitterCanvas.height=h*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    glitterCanvas.classList.add('active');
+
+    // Blast origin: where Bride meets Groom (fallback to center)
+    let originX=w/2, originY=h/2;
+    if(dragGirl){
+        const r=dragGirl.getBoundingClientRect();
+        if(r.width>0){ originX=r.left+r.width*0.5; originY=r.top+r.height*0.5; }
+    }
+
+    const colors=['#FFFFFF','#FAF7F2','#F2EDE6','#E6DDD0','#D8CEC0','#C9BDB0'];
+    const blastCount=w<768?650:980;
+    const fillCount=w<768?750:1050;
+    const maxRadius=Math.hypot(w,h)*0.72;
+    const particles=[];
+
+    // 1) High-velocity radial glitter blast erupting from the drag point across the entire screen
+    for(let i=0;i<blastCount;i++){
+        const angle=Math.random()*Math.PI*2;
+        const speed=(0.22+Math.random()*0.78)*(maxRadius/10);
+        const isBokeh=i%11===0;
+        const isSpec=i%6===0;
+        particles.push({
+            type:'blast',
+            x:originX,
+            y:originY,
+            vx:Math.cos(angle)*speed,
+            vy:Math.sin(angle)*speed,
+            size:isBokeh ? (2.2+Math.random()*2.4) : (0.7+Math.random()*1.45),
+            color:isSpec ? '#FFFFFF' : colors[i%colors.length],
+            phase:Math.random()*Math.PI*2,
+            twinkleSpeed:0.12+Math.random()*0.22,
+            popDelay:0,
+            dropDelay:520+Math.random()*1150,
+            fallSpeed:0.9+Math.random()*2.1,
+            driftFreq:0.0025+Math.random()*0.0035,
+            driftAmp:0.6+Math.random()*1.1,
+            isBokeh,
+            isSpec
+        });
+    }
+
+    // 2) Screen-filling shimmer layer that pops in immediately after blast so the whole viewport glows like the reference
+    for(let i=0;i<fillCount;i++){
+        const isBokeh=i%12===0;
+        const isSpec=i%5===0;
+        particles.push({
+            type:'fill',
+            x:Math.random()*w,
+            y:Math.random()*h,
+            vx:(Math.random()-0.5)*0.55,
+            vy:0.75+Math.random()*1.9,
+            size:isBokeh ? (2.0+Math.random()*2.2) : (0.65+Math.random()*1.3),
+            color:isSpec ? '#FFFFFF' : colors[i%colors.length],
+            phase:Math.random()*Math.PI*2,
+            twinkleSpeed:0.1+Math.random()*0.2,
+            popDelay:80+Math.random()*240,
+            dropDelay:560+Math.random()*1200,
+            fallSpeed:0.85+Math.random()*2.0,
+            driftFreq:0.0025+Math.random()*0.0035,
+            driftAmp:0.65+Math.random()*1.15,
+            isBokeh,
+            isSpec
+        });
+    }
+
+    const start=performance.now();
+    const duration=3400;
+
+    function frame(now){
+        const elapsed=now-start;
+        ctx.clearRect(0,0,w,h);
+
+        // Soft warm champagne flash right at the moment of blast
+        if(elapsed<280){
+            const flash=(1-elapsed/280)*0.35;
+            const fg=ctx.createRadialGradient(originX,originY,0,originX,originY,maxRadius*0.75);
+            fg.addColorStop(0,'rgba(255,253,250,'+flash+')');
+            fg.addColorStop(0.5,'rgba(234,228,218,'+(flash*0.45)+')');
+            fg.addColorStop(1,'rgba(234,228,218,0)');
+            ctx.fillStyle=fg;
+            ctx.fillRect(0,0,w,h);
+        }
+
+        const fadeOut=elapsed>2550 ? Math.max(0,1-(elapsed-2550)/(duration-2550)) : 1;
+
+        for(let i=0;i<particles.length;i++){
+            const p=particles[i];
+            if(elapsed<p.popDelay) continue;
+
+            if(elapsed<p.dropDelay){
+                if(p.type==='blast'){
+                    p.vx*=0.89;
+                    p.vy*=0.89;
+                    p.x+=p.vx;
+                    p.y+=p.vy;
+                }else{
+                    p.x+=Math.sin(elapsed*p.driftFreq + p.phase)*0.35;
+                    p.y+=Math.cos(elapsed*p.driftFreq + p.phase)*0.25;
+                }
+            }else{
+                p.vx*=0.95;
+                p.vy=Math.min(p.fallSpeed, p.vy + 0.08);
+                p.x+=p.vx + Math.sin(elapsed*p.driftFreq + p.phase)*p.driftAmp;
+                p.y+=p.vy;
+            }
+
+            p.phase+=p.twinkleSpeed;
+            if(p.y>h+12) continue;
+
+            // Sharp specular glitter flash (like real metallic foil catching light)
+            const rawSin=Math.abs(Math.sin(p.phase));
+            const twinkle=p.isSpec ? Math.pow(rawSin, 4.0) : Math.pow(rawSin, 1.8);
+            const alpha=(0.12 + 0.88*twinkle)*fadeOut;
+            if(alpha<=0.03) continue;
+
+            if(p.isBokeh){
+                ctx.globalAlpha=alpha*0.28;
+                ctx.fillStyle=p.color;
+                ctx.beginPath();
+                ctx.arc(p.x,p.y,p.size*2.0,0,Math.PI*2);
+                ctx.fill();
+            }
+
+            ctx.globalAlpha=alpha;
+            ctx.fillStyle=p.color;
+            ctx.beginPath();
+            ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+            ctx.fill();
+
+            // Subtle photographic cross-glint on peak specular flashes
+            if(p.isSpec && twinkle>0.72){
+                ctx.globalAlpha=alpha*0.75;
+                const gl=p.size*3.2;
+                ctx.fillRect(p.x-gl, p.y-0.4, gl*2, 0.8);
+                ctx.fillRect(p.x-0.4, p.y-gl, 0.8, gl*2);
+            }
+        }
+        ctx.globalAlpha=1;
+
+        if(elapsed<duration){
+            _glitterRaf=requestAnimationFrame(frame);
+        }else{
+            ctx.clearRect(0,0,w,h);
+            glitterCanvas.classList.remove('active');
+            _glitterRaf=null;
+        }
+    }
+    _glitterRaf=requestAnimationFrame(frame);
+}
+
 function createBurstPetals(){
-    const count=window.innerWidth<768?12:20;
-    for(let i=0;i<count;i++){
+    const petalCount=window.innerWidth<768?16:28;
+    const petalColors=['#6B1E2E','#9E5A6A','#D4A0AC','#8C2D41'];
+    for(let i=0;i<petalCount;i++){
         const el=document.createElement('div');
         el.classList.add('burst-petal');
         const angle=Math.random()*Math.PI*2;
-        const dist=120+Math.random()*200;
+        const dist=110+Math.random()*240;
         const bx=Math.cos(angle)*dist;
-        const by=Math.sin(angle)*dist-80;
+        const by=Math.sin(angle)*dist-60;
         const rot=Math.random()*720-360;
+        const color=petalColors[i%petalColors.length];
         el.style.cssText=`--bx:${bx}px;--by:${by}px;--br:${rot}deg;`;
-        el.innerHTML='<svg width="14" height="18" viewBox="0 0 14 18" fill="none"><path d="M7 1 C5 5,1 9,1 13 C1 16,4 18,7 18 C10 18,13 16,13 13 C13 9,9 5,7 1Z" fill="#6B1E2E" opacity=".7"/></svg>';
+        el.innerHTML=`<svg width="14" height="18" viewBox="0 0 14 18" fill="none"><path d="M7 1 C5 5,1 9,1 13 C1 16,4 18,7 18 C10 18,13 16,13 13 C13 9,9 5,7 1Z" fill="${color}" opacity=".8"/></svg>`;
+        burstPetals.appendChild(el);
+    }
+    const sparkleCount=window.innerWidth<768?14:24;
+    for(let i=0;i<sparkleCount;i++){
+        const el=document.createElement('div');
+        el.classList.add('burst-sparkle');
+        const angle=Math.random()*Math.PI*2;
+        const dist=80+Math.random()*220;
+        const bx=Math.cos(angle)*dist;
+        const by=Math.sin(angle)*dist-40;
+        el.style.cssText=`--bx:${bx}px;--by:${by}px;`;
+        el.innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 0 L8.5 5.5 L14 7 L8.5 8.5 L7 14 L5.5 8.5 L0 7 L5.5 5.5 Z" fill="#D4AF37"/></svg>';
         burstPetals.appendChild(el);
     }
 }
@@ -4879,6 +5385,9 @@ if (window.location.hash === '#invite') {
 }
 
 function openEnvelope(){
+    _openTimers.forEach(clearTimeout);
+    _openTimers=[];
+
     // Reset audio to start from 0:00 on every fresh open
     if (window._audio) {
         window._audio.currentTime = 0;
@@ -4887,55 +5396,84 @@ function openEnvelope(){
     // Add state to history so back button works
     history.pushState({ opened: true }, '', '#invite');
 
-    // Burst petals
-    document.querySelectorAll('.burst-petal').forEach((p,i)=>{
-        p.style.animation=`burstPetal 1.2s ${i*30}ms var(--eo) forwards`;
-    });
+    // Reunion celebration where bride meets groom
+    if (dragBoy) dragBoy.classList.add('met');
+    if (dragGirl) dragGirl.classList.add('met');
+    if (dragReunion) dragReunion.classList.add('active');
 
     envelope.classList.add('opening');
+    startVelvetCurtains();
+    startFullScreenGlitter();
 
-    // After card animation, hide envelope & reveal content
-    setTimeout(()=>{
+    // After glitter blankets the screen and begins dropping, reveal sharp Hero underneath & open beige curtains
+    _openTimers.push(setTimeout(()=>{
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        envelope.classList.add('curtains-open');
+        mainContent.classList.remove('content-hidden');
+        void mainContent.offsetWidth;
+        mainContent.classList.add('revealed','already-open');
+        document.querySelectorAll('.hero .rv,.hero .rv-scale,.hero .rv-right').forEach(el=>el.classList.add('vis'));
+        initScrollReveal();
+        musicBtn.classList.add('show');
+        if(!playing) musicBtn.click();
+    },1100));
+
+    // Finish hiding envelope container once beige cloth finishes opening wide
+    _openTimers.push(setTimeout(()=>{
         envelope.classList.add('hidden');
         document.documentElement.classList.remove('envelope-active');
         document.body.classList.remove('envelope-active');
         document.body.style.overflow='';
-        mainContent.classList.remove('content-hidden');
-        void mainContent.offsetWidth;
-        mainContent.classList.add('revealed');
-        musicBtn.classList.add('show');
-        if(!playing) musicBtn.click();
-
-        // Re-trigger scroll reveals since page is now visible
-        setTimeout(initScrollReveal,200);
-    },1000);
+    },2750));
 }
 
 // Handle Back / Forward buttons
 window.addEventListener('popstate', (e) => {
     if (window.location.hash !== '#invite') {
+        _openTimers.forEach(clearTimeout);
+        _openTimers=[];
+        if(_curtainRaf){cancelAnimationFrame(_curtainRaf);_curtainRaf=null;}
+        if(curtainCanvas){
+            curtainCanvas.classList.remove('active');
+            const cctx=curtainCanvas.getContext('2d');
+            if(cctx) cctx.clearRect(0,0,curtainCanvas.width,curtainCanvas.height);
+        }
+        if(_dragGlitterRaf){cancelAnimationFrame(_dragGlitterRaf);_dragGlitterRaf=null;}
+        _dragGlitter=[];
+        if(_glitterRaf){cancelAnimationFrame(_glitterRaf);_glitterRaf=null;}
+        if(glitterCanvas){
+            glitterCanvas.classList.remove('active');
+            const gctx=glitterCanvas.getContext('2d');
+            if(gctx) gctx.clearRect(0,0,glitterCanvas.width,glitterCanvas.height);
+        }
+
         // User clicked BACK: Re-show the drag screen
         envelope.classList.remove('hidden');
         envelope.classList.remove('opening');
+        envelope.classList.remove('curtains-open');
         document.documentElement.classList.add('envelope-active');
         document.body.classList.add('envelope-active');
         document.body.style.overflow = 'hidden';
         
         mainContent.classList.add('content-hidden');
-        mainContent.classList.remove('revealed');
+        mainContent.classList.remove('revealed','already-open');
         musicBtn.classList.remove('show');
         
-        // Reset drag input
+        // Reset drag input & reunion state
         if (dragInput) {
             dragInput.value = 0;
             dragInput.disabled = false;
+            dragGirl.classList.remove('is-resetting');
+            dragFill.classList.remove('is-resetting');
             dragFill.style.width = '0px';
             dragGirl.style.left = '0px';
         }
+        if (dragBoy) dragBoy.classList.remove('met');
+        if (dragGirl) dragGirl.classList.remove('met');
+        if (dragReunion) dragReunion.classList.remove('active');
         
-        // Reset burst petals
-        document.querySelectorAll('.burst-petal').forEach(p => {
+        // Reset burst petals & sparkles
+        document.querySelectorAll('.burst-petal, .burst-sparkle').forEach(p => {
             p.style.animation = 'none';
         });
         
@@ -4958,18 +5496,85 @@ window.addEventListener('popstate', (e) => {
 const dragInput=document.getElementById('dragInput');
 const dragGirl=document.getElementById('dragGirl');
 const dragFill=document.getElementById('dragFill');
+const dragWrapper=document.querySelector('.drag-track-wrapper');
 
-if(dragInput){
-    dragInput.addEventListener('input', function(e){
-        let val = parseInt(e.target.value);
-        dragFill.style.width = `calc(${val}% - 26px)`;
-        dragGirl.style.left = `calc(${val}% - ${val * 60 / 100}px)`; // Interpolates between 0% (left) and 100%-60px (right)
+if(dragInput && dragWrapper && dragGirl && dragFill){
+    let isDragging=false;
+    let activePointerId=null;
+    let startClientX=0;
+    let startLeftPx=0;
+    let currentLeftPx=0;
+    let maxTravelPx=180;
+    let lastGlitterTime=0;
 
-        if(val >= 85){
-            dragInput.disabled = true;
+    function updateDragVisuals(px){
+        currentLeftPx=Math.max(0, Math.min(maxTravelPx, px));
+        const progress=maxTravelPx>0 ? (currentLeftPx/maxTravelPx) : 0;
+        dragGirl.style.left=currentLeftPx + 'px';
+        // Keep fill bar synced exactly to the Bride's center (26px track offset + 4px -> center at 30px)
+        dragFill.style.width=Math.max(0, currentLeftPx + 4) + 'px';
+        dragInput.value=Math.round(progress * 85);
+
+        const now=performance.now();
+        if(progress > 0.05 && progress < 0.94 && now - lastGlitterTime > 45){
+            lastGlitterTime=now;
+            emitDragGlitter();
+        }
+        if(progress >= 0.94 && !dragInput.disabled){
+            isDragging=false;
+            dragInput.disabled=true;
             openEnvelope();
         }
+    }
+
+    dragInput.addEventListener('pointerdown', function(e){
+        if(dragInput.disabled) return;
+        e.preventDefault();
+        dragGirl.classList.remove('is-resetting');
+        dragFill.classList.remove('is-resetting');
+
+        const rect=dragWrapper.getBoundingClientRect();
+        maxTravelPx=Math.max(40, rect.width - 90);
+        currentLeftPx=parseFloat(dragGirl.style.left) || 0;
+        const touchX=e.clientX - rect.left;
+        const currentCenter=currentLeftPx + 30;
+
+        // Generous 110px grab zone around the Bride moves 1:1 with zero jump
+        startLeftPx=(Math.abs(touchX - currentCenter) <= 55)
+            ? currentLeftPx
+            : Math.max(0, Math.min(maxTravelPx, touchX - 30));
+        startClientX=e.clientX;
+        isDragging=true;
+        activePointerId=e.pointerId;
+        if(dragInput.setPointerCapture) dragInput.setPointerCapture(e.pointerId);
+        updateDragVisuals(startLeftPx);
     });
+
+    dragInput.addEventListener('pointermove', function(e){
+        if(!isDragging || e.pointerId !== activePointerId || dragInput.disabled) return;
+        e.preventDefault();
+        const dx=e.clientX - startClientX;
+        updateDragVisuals(startLeftPx + dx);
+    });
+
+    function endDrag(e){
+        if(!isDragging || e.pointerId !== activePointerId) return;
+        isDragging=false;
+        if(dragInput.releasePointerCapture){
+            try{ dragInput.releasePointerCapture(e.pointerId); }catch(_){}
+        }
+        if(!dragInput.disabled && (currentLeftPx / maxTravelPx) < 0.94){
+            dragGirl.classList.add('is-resetting');
+            dragFill.classList.add('is-resetting');
+            currentLeftPx=0;
+            dragGirl.style.left='0px';
+            dragFill.style.width='0px';
+            dragInput.value=0;
+        }
+    }
+
+    dragInput.addEventListener('pointerup', endDrag);
+    dragInput.addEventListener('pointercancel', endDrag);
 }
 
 // Ensure initial scroll position is locked to top
