@@ -541,7 +541,8 @@ a{color:var(--gold-dk);text-decoration:none}
 }
 @keyframes shimmerSlide{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
-.hero__content{text-align:center;position:relative;z-index:2}
+.hero__content{text-align:center;position:relative;z-index:22;pointer-events:none;transform:translateY(-24px)}
+.hero__content a,.hero__content button,.hero__date-pill{pointer-events:auto}
 .hero__ganesh{margin-bottom:clamp(12px,2.5vw,24px)}
 .hero__ganesh img{width:clamp(40px,5.5vw,60px);height:auto;margin:0 auto;object-fit:contain;mix-blend-mode:multiply;}
 
@@ -574,10 +575,22 @@ a{color:var(--gold-dk);text-decoration:none}
 .hero__corner--bl{bottom:3%;left:2.5%;border-bottom:1px solid var(--bdr);border-left:1px solid var(--bdr)}
 .hero__corner--br{bottom:3%;right:2.5%;border-bottom:1px solid var(--bdr);border-right:1px solid var(--bdr)}
 
-.hero__scroll{position:absolute;bottom:clamp(18px,3.5vh,36px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:opacity .5s ease}
-.hero__scroll-txt{font-family:var(--fsa);font-size:9px;letter-spacing:.35em;text-transform:uppercase;color:var(--gold)}
-.hero__scroll-bar{width:1px;height:28px;background:var(--gold);animation:sPulse 2s ease-in-out infinite}
-@keyframes sPulse{0%,100%{opacity:.3;transform:scaleY(.5)}50%{opacity:1;transform:scaleY(1)}}
+.hero__scroll{position:absolute;bottom:clamp(6px,1.4vh,14px);left:50%;transform:translateX(-50%);z-index:26;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:opacity .5s ease;-webkit-tap-highlight-color:transparent;user-select:none}
+.hero__scroll-video{width:clamp(58px,15vw,82px);height:auto;display:block;pointer-events:none}
+.hero__scroll-bar-row{display:flex;align-items:center;gap:8px;padding:2px 4px;background:transparent;border:none;box-shadow:none}
+.hero__scroll-circle{width:24px;height:24px;border-radius:50%;border:1px solid rgba(196,162,101,.85);background:rgba(253,251,247,.75);box-shadow:0 0 0 3px rgba(196,162,101,.16);display:flex;align-items:center;justify-content:center;overflow:hidden;color:#8C7247;flex-shrink:0;animation:ringPulse 2s ease-in-out infinite}
+.hero__scroll-circle svg{width:12px;height:12px;animation:runArrowDown 1.4s ease-in-out infinite}
+.hero__scroll-txt{font-family:var(--fsa);font-weight:400;font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:#7A5C34;white-space:nowrap}
+@keyframes ringPulse{
+    0%,100%{box-shadow:0 0 0 2px rgba(196,162,101,.12)}
+    50%{box-shadow:0 0 0 5px rgba(196,162,101,.28)}
+}
+@keyframes runArrowDown{
+    0%{opacity:0;transform:translateY(-7px)}
+    30%{opacity:1}
+    70%{opacity:1}
+    100%{opacity:0;transform:translateY(7px)}
+}
 
 /* ================================================================
    VENUE LOCATION SECTION (MATCHING EXACT REFERENCE DESIGN)
@@ -4009,9 +4022,17 @@ a{color:var(--gold-dk);text-decoration:none}
             </div>
         </div>
 
-        <div class="hero__scroll" id="scrollHint" aria-label="Scroll down">
-            <span class="hero__scroll-txt">Scroll</span>
-            <span class="hero__scroll-bar" aria-hidden="true"></span>
+        <div class="hero__scroll" id="scrollHint" role="button" tabindex="0" aria-label="Scroll down for more details">
+            <video class="hero__scroll-video" id="scrollVideo" src="assets/scroll-down.webm" autoplay loop muted playsinline preload="auto"></video>
+            <div class="hero__scroll-bar-row">
+                <span class="hero__scroll-circle" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 4l4 4 4-4"/>
+                        <path d="M4 8.5l4 4 4-4"/>
+                    </svg>
+                </span>
+                <span class="hero__scroll-txt">Scroll down</span>
+            </div>
         </div>
     </header>
 
@@ -5404,6 +5425,10 @@ function openEnvelope(){
     if (_svWarm && _svWarm.paused) {
         _svWarm.play().catch(()=>{});
     }
+    const _scvWarm = document.getElementById('scrollVideo');
+    if (_scvWarm && _scvWarm.paused) {
+        _scvWarm.play().catch(()=>{});
+    }
 
     // Add state to history so back button works
     history.pushState({ opened: true }, '', '#invite');
@@ -5702,7 +5727,7 @@ musicBtn.addEventListener('click',function(){
 const hint=document.getElementById('scrollHint');
 if(hint){
     hint.addEventListener('click',()=>{
-        const next=document.querySelector('.countdown');
+        const next=document.querySelector('.journey-sec')||document.querySelector('.countdown');
         if(next)next.scrollIntoView({behavior:'smooth'});
     });
     let hidden=false;
