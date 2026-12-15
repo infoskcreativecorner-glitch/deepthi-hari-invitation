@@ -575,8 +575,8 @@ a{color:var(--gold-dk);text-decoration:none}
 .hero__corner--bl{bottom:3%;left:2.5%;border-bottom:1px solid var(--bdr);border-left:1px solid var(--bdr)}
 .hero__corner--br{bottom:3%;right:2.5%;border-bottom:1px solid var(--bdr);border-right:1px solid var(--bdr)}
 
-.hero__scroll{position:absolute;bottom:clamp(6px,1.4vh,14px);left:50%;transform:translateX(-50%);z-index:26;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:opacity .5s ease;-webkit-tap-highlight-color:transparent;user-select:none}
-.hero__scroll-video{width:clamp(58px,15vw,82px);height:auto;display:block;pointer-events:none}
+.hero__scroll{position:absolute;bottom:clamp(6px,1.4vh,14px);left:0;right:0;width:fit-content;margin:0 auto;z-index:26;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:opacity .5s ease;-webkit-tap-highlight-color:transparent;user-select:none}
+.hero__scroll-video{width:clamp(58px,15vw,82px);height:auto;display:block;pointer-events:none;mix-blend-mode:multiply}
 .hero__scroll-bar-row{display:flex;align-items:center;gap:8px;padding:2px 4px;background:transparent;border:none;box-shadow:none}
 .hero__scroll-circle{width:24px;height:24px;border-radius:50%;border:1px solid rgba(196,162,101,.85);background:rgba(253,251,247,.75);box-shadow:0 0 0 3px rgba(196,162,101,.16);display:flex;align-items:center;justify-content:center;overflow:hidden;color:#8C7247;flex-shrink:0;animation:ringPulse 2s ease-in-out infinite}
 .hero__scroll-circle svg{width:12px;height:12px;animation:runArrowDown 1.4s ease-in-out infinite}
@@ -4024,6 +4024,7 @@ a{color:var(--gold-dk);text-decoration:none}
 
         <div class="hero__scroll" id="scrollHint" role="button" tabindex="0" aria-label="Scroll down for more details">
             <video class="hero__scroll-video" id="scrollVideo" src="assets/scroll-down.webm" autoplay loop muted playsinline preload="auto"></video>
+            <canvas class="hero__scroll-video" id="scrollCanvas" style="display:none;"></canvas>
             <div class="hero__scroll-bar-row">
                 <span class="hero__scroll-circle" aria-hidden="true">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -6148,6 +6149,92 @@ if (journeyLine && traveler) {
         document.addEventListener('click', startPlay, { once: true });
     });
     requestAnimationFrame(render);
+})();
+
+/* ================================================================
+   iOS SCROLL VIDEO TRANSPARENCY (Removes white webm bg on iPhone)
+   ================================================================ */
+(function initIOSScrollVideoKey() {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!isIOS) return;
+
+    const video = document.getElementById('scrollVideo');
+    const canvas = document.getElementById('scrollCanvas');
+    if (!video || !canvas) return;
+
+    // Keep video in-viewport at 1px so iOS decodes frames, show canvas instead
+    video.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0.001;pointer-events:none;left:0;bottom:0;z-index:-1;';
+    canvas.style.display = 'block';
+
+    let W = 180;
+    let H = 240;
+    let visited = new Uint8Array(W * H);
+    let queue = new Int32Array(W * H);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    function resizeFromVideo() {
+        if (video.videoWidth && video.videoHeight) {
+            W = 180;
+            H = Math.max(80, Math.round(W * (video.videoHeight / video.videoWidth)));
+            canvas.width = W;
+            canvas.height = H;
+            visited = new Uint8Array(W * H);
+            queue = new Int32Array(W * H);
+        }
+    }
+    video.addEventListener('loadedmetadata', resizeFromVideo);
+    resizeFromVideo();
+
+    function renderScrollFrame() {
+        if (window.scrollY <= 160 && !video.paused && !video.ended && video.readyState >= 2) {
+            if (canvas.width !== W || canvas.height !== H) {
+                canvas.width = W;
+                canvas.height = H;
+            }
+            ctx.drawImage(video, 0, 0, W, H);
+            const frame = ctx.getImageData(0, 0, W, H);
+            const data = frame.data;
+
+            visited.fill(0);
+            let qHead = 0, qTail = 0;
+
+            for (let x = 0; x < W; x++) {
+                visited[x] = 1; queue[qTail++] = x;
+                const bot = (H - 1) * W + x;
+                visited[bot] = 1; queue[qTail++] = bot;
+            }
+            for (let y = 1; y < H - 1; y++) {
+                const left = y * W;
+                visited[left] = 1; queue[qTail++] = left;
+                const right = y * W + (W - 1);
+                visited[right] = 1; queue[qTail++] = right;
+            }
+
+            // Flood-fill outer white background from borders inward (preserves white shirt/eyes inside)
+            while (qHead < qTail) {
+                const idx = queue[qHead++];
+                const p = idx * 4;
+                const r = data[p], g = data[p + 1], b = data[p + 2];
+                const minC = r < g ? (r < b ? r : b) : (g < b ? g : b);
+
+                if (minC > 225) {
+                    data[p + 3] = 0;
+                    const px = idx % W;
+                    const py = (idx / W) | 0;
+                    if (px > 0) { const n = idx - 1; if (!visited[n]) { visited[n] = 1; queue[qTail++] = n; } }
+                    if (px < W - 1) { const n = idx + 1; if (!visited[n]) { visited[n] = 1; queue[qTail++] = n; } }
+                    if (py > 0) { const n = idx - W; if (!visited[n]) { visited[n] = 1; queue[qTail++] = n; } }
+                    if (py < H - 1) { const n = idx + W; if (!visited[n]) { visited[n] = 1; queue[qTail++] = n; } }
+                } else if (minC > 200) {
+                    data[p + 3] = Math.round(((225 - minC) / 25) * 255);
+                }
+            }
+            ctx.putImageData(frame, 0, 0);
+        }
+        requestAnimationFrame(renderScrollFrame);
+    }
+    requestAnimationFrame(renderScrollFrame);
 })();
 
 /* ================================================================
